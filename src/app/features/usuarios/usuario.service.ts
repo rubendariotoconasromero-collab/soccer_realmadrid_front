@@ -41,13 +41,13 @@ export class UsuarioService {
     return this.http.get<Rol[]>(API_ENDPOINTS.roles);
   }
 
-  getAsignaciones(id: number): Observable<{ data: number[] }> {
-    return this.http.get<{ data: number[] }>(API_ENDPOINTS.usuarioAsignaciones(id));
+  getAsignaciones(id: number): Observable<{ data: number | null }> {
+    return this.http.get<{ data: number | null }>(API_ENDPOINTS.usuarioAsignaciones(id));
   }
 
-  syncAsignaciones(id: number, rolPermisoIds: number[]): Observable<{ message: string }> {
+  syncAsignaciones(id: number, rolId: number | null): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(API_ENDPOINTS.usuarioSyncAsignaciones(id), {
-      rol_permiso_ids: rolPermisoIds,
+      rol_id: rolId,
     });
   }
 }

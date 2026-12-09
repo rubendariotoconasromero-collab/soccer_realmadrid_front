@@ -24,15 +24,6 @@ export interface Rol {
   permisos?: Permiso[];
 }
 
-export interface RolPermisoUsuario {
-  id: number;
-  rol_permiso: {
-    id: number;
-    rol: Rol;
-    permiso: Permiso;
-  };
-}
-
 export interface Usuario {
   permisos_efectivos?: string[];
   alcance_global?: boolean;
@@ -41,7 +32,7 @@ export interface Usuario {
   correo: string;
   estado: boolean;
   sucursal?: Sucursal | null;
-  roles_permisos?: RolPermisoUsuario[];
+  rol?: Rol | null;
   date_joined?: string;
 }
 

@@ -1,10 +1,10 @@
 {
-  "entrega": "srm-2026-12-reserva-unificada-1",
+  "entrega": "srm-2026-12-webjson-1",
   "migraciones_requeridas": {
-    "users": "0008_renombrar_tablas",
-    "catalogo": "0015_renombrar_tablas",
-    "reservas": "0011_reserva_absorbe_detalle",
-    "caja": "0006_renombrar_tablas",
-    "auditoria": "0002_renombrar_tablas"
+    "users": "0012_sucursal_politica",
+    "catalogo": "0020_eliminar_tablas_web",
+    "reservas": "0012_cliente_cliente_sucursal_activo_nombre_and_more",
+    "caja": "0009_normalizar_recibo",
+    "auditoria": "0003_eventoauditoria_evento_actor_fecha"
   }
 }

@@ -149,7 +149,7 @@ export class UsuariosComponent implements OnInit {
   readonly showAsignaciones = signal(false);
   readonly savingAsignaciones = signal(false);
   readonly asignUsuario = signal<Usuario | null>(null);
-  readonly selectedAsignaciones = signal<number[]>([]);
+  readonly selectedAsignaciones = signal<number | null>(null);
 
   readonly showConfirm = signal(false);
   readonly toggleTarget = signal<Usuario | null>(null);
@@ -238,7 +238,7 @@ export class UsuariosComponent implements OnInit {
 
   openAsignaciones(usuario: Usuario): void {
     this.asignUsuario.set(usuario);
-    this.selectedAsignaciones.set([]);
+    this.selectedAsignaciones.set(usuario.rol?.id ?? null);
     this.service.getAsignaciones(usuario.id).subscribe({
       next: (response) => {
         this.selectedAsignaciones.set(response.data);
@@ -248,14 +248,14 @@ export class UsuariosComponent implements OnInit {
     });
   }
 
-  onAsignacionesSaved(ids: number[]): void {
+  onAsignacionesSaved(rolId: number | null): void {
     const usuario = this.asignUsuario();
     if (!usuario) {
       return;
     }
 
     this.savingAsignaciones.set(true);
-    this.service.syncAsignaciones(usuario.id, ids).subscribe({
+    this.service.syncAsignaciones(usuario.id, rolId).subscribe({
       next: (response) => {
         this.savingAsignaciones.set(false);
         this.showAsignaciones.set(false);
@@ -301,8 +301,7 @@ export class UsuariosComponent implements OnInit {
   }
 
   permisosResumen(usuario: Usuario): string {
-    const total = usuario.roles_permisos?.length ?? 0;
-    return total === 1 ? '1 acceso asignado' : `${total} accesos asignados`;
+    return usuario.rol ? `Rol: ${usuario.rol.nombre}` : 'Sin rol asignado';
   }
 
   private formatError(err: any): string {
