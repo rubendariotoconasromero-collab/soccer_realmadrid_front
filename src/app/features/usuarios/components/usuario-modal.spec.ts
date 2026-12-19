@@ -33,21 +33,21 @@ describe('User forms using shared components', () => {
     expect(saved).toHaveBeenCalledWith({ nombre: 'Ana', correo: 'ana@example.test', sucursal_id: null, estado: false });
   });
 
-  it('uses role-permission pivot IDs, not permission IDs', async () => {
+  it('selects and clears the single role of the user', async () => {
     const fixture = TestBed.createComponent(UsuarioAsignacionesModalComponent);
-    const rol = { id: 1, nombre: 'Editor', estado: true, permisos: [
-      { id: 3, nombre: 'Editar', estado: true, pivot: { id: 99 } },
-    ] };
+    const rol = { id: 7, nombre: 'Editor', estado: true, permisos: [] };
     fixture.componentRef.setInput('roles', [rol]);
+    fixture.componentRef.setInput('selected', 7);
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
     await fixture.whenStable();
     const component = fixture.componentInstance;
     const saved = spyOn(component.saved, 'emit');
-    component.toggleRol(rol);
+    expect(component.selectedRol()).toBe('7');
     component.save();
-    expect(saved).toHaveBeenCalledWith([99]);
-    component.toggleRol(rol);
-    expect(component.selectedIds().size).toBe(0);
+    expect(saved).toHaveBeenCalledWith(7);
+    component.selectedRol.set('');
+    component.save();
+    expect(saved).toHaveBeenCalledWith(null);
   });
 });

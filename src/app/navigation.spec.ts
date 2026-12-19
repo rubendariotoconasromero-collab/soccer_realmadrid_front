@@ -26,7 +26,16 @@ describe('Shared layout navigation', () => {
   it('opens the access group on deep links and navigates through all screens', async () => {
     const harness = await RouterTestingHarness.create('/roles');
     const http = TestBed.inject(HttpTestingController);
-    const flushLists = () => http.match(() => true).forEach(request => request.flush([]));
+    const flushLists = () => http.match(() => true).forEach(request => {
+      if (request.request.url.endsWith('/dashboard/resumen/')) {
+        request.flush({
+          perfil: 'administrador', actualizado_en: '2026-12-18T00:00:00+00:00',
+          sucursales: [], sucursal: null, reservas: null, caja: null,
+        });
+      } else {
+        request.flush([]);
+      }
+    });
     flushLists();
     harness.detectChanges();
     const sidebar = harness.routeNativeElement!.querySelector('app-sidebar')!;

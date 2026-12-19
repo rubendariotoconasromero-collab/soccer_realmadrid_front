@@ -74,7 +74,7 @@ describe('Catalog forms', () => {
     expect(form.querySelector('.court-area')?.textContent).toContain('Sin registrar');
   });
   it('shows a single business configuration and only updates its existing id', () => {
-    const business = {id:1,nombre_comercial:'Soccer Real Madrid',moneda:'BOB',publicado:false};
+    const business = {id:1,nombre_comercial:'Soccer Real Madrid',publicado:false};
     service.list.and.returnValue(of([business]));
     const fixture = setup('negocios');
     expect(fixture.nativeElement.querySelector('table')).toBeNull();
@@ -96,6 +96,7 @@ describe('Catalog forms', () => {
     component.edit({id:10,version:2,sucursal:7,horas_limite_cancelacion:5});
     fixture.detectChanges();
     component.form.patchValue({horas_limite_cancelacion:8});component.save();
+    fixture.detectChanges();
     const args = service.save.calls.mostRecent().args;
     expect(args[2]).toBe(10);
     expect((args[1] as any).sucursal).toBe(7);

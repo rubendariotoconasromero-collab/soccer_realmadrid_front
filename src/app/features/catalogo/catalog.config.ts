@@ -22,19 +22,17 @@ const schedule: Field[] = [
 ];
 export const CATALOG: Record<string, CatalogConfig> = {
   negocios: {endpoint:'negocios',title:'Configuracion del negocio',icon:'storefront',permission:'negocio',global:true,state:'publicado',singleton:true,
-    columns:[{key:'nombre_comercial',label:'Nombre'},{key:'telefono',label:'Telefono'},{key:'moneda',label:'Moneda'}], fields:[
+    columns:[{key:'nombre_comercial',label:'Nombre'},{key:'telefono',label:'Telefono'}], fields:[
       {key:'nombre_comercial',label:'Nombre comercial',required:true,wide:true,sectionBefore:'Identidad comercial'},
       {key:'descripcion_publica',label:'Descripcion publica',type:'textarea'},
       {key:'telefono',label:'Telefono',sectionBefore:'Contacto'},{key:'correo_publico',label:'Correo publico',type:'email'},
       {key:'sitio_web',label:'Sitio web',type:'url',wide:true},
       {key:'logo_url',label:'URL del logo',type:'url',sectionBefore:'Imagen del negocio'},{key:'portada_url',label:'URL de portada',type:'url'},
       {key:'archivo',label:'Logo (JPEG, PNG o WebP, hasta 5 MB)',type:'file'},
-      {key:'moneda',label:'Moneda',type:'select',initial:'BOB',options:[{value:'BOB',label:'Bolivianos (Bs)'}],sectionBefore:'Publicacion y moneda'},
-      {key:'publicado',label:'Publicado',type:'checkbox',initial:false}]},
+      {key:'publicado',label:'Publicado',type:'checkbox',initial:false,sectionBefore:'Publicacion'}]},
   sucursales: {endpoint:'sucursales',title:'Sucursales',icon:'location_on',permission:'sucursales',global:true,state:'estado',
     columns:[{key:'nombre',label:'Nombre'},{key:'direccion',label:'Direccion'},{key:'telefono',label:'Telefono'}], fields:[
-      {key:'negocio',label:'Negocio',type:'select',lookup:'negocios',labelKey:'nombre_comercial',required:true},
-      {key:'nombre',label:'Nombre',required:true},{key:'slug_publico',label:'Identificador publico',required:true},
+      {key:'nombre',label:'Nombre',required:true},
       {key:'direccion',label:'Direccion'},{key:'telefono',label:'Telefono'},
       {key:'zona_horaria',label:'Zona horaria',initial:'America/La_Paz',required:true},
       {key:'latitud',label:'Latitud',type:'number',min:-90,max:90,nullable:true},
