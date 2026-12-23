@@ -1,6 +1,7 @@
 import { Component, computed, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { CatalogConfig, CatalogRow, Field } from './catalog.config';
 import { CatalogService } from './catalog.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -24,6 +25,7 @@ import { SnackbarService } from '../../core/services/snackbar.service';
 import { apiError } from '../../core/utils/api-error';
 import { FormErrorComponent } from '../../shared/components/form-error/form-error.component';
 import { ImageBatchPickerComponent, ImageDraft } from '../../shared/components/image-batch-picker/image-batch-picker.component';
+import { digitsOnly, PHONE_ERROR, phoneValidator } from '../../shared/utils/phone';
 
 import { DropdownComponent, DropdownItemComponent } from '../../shared/components/dropdown';
 
@@ -135,9 +137,9 @@ import { DropdownComponent, DropdownItemComponent } from '../../shared/component
                         </figure>
                       }
                     }
-                    @default {<app-input [label]="field.label" [type]="inputType(field)" [formControlName]="field.key" [required]="!!field.required" [step]="field.step ?? null" [min]="field.min ?? null" [max]="field.max ?? null" />}
+                    @default {<app-input [label]="field.label" [type]="inputType(field)" [phone]="isPhoneField(field)" [formControlName]="field.key" [required]="!!field.required" [step]="field.step ?? null" [min]="field.min ?? null" [max]="field.max ?? null" />}
                   }
-                  @if (form.get(field.key)?.touched && form.get(field.key)?.invalid) {<small class="text-danger">Revisa este valor.</small>}
+                  @if (form.get(field.key)?.touched && form.get(field.key)?.invalid) {<small class="text-danger">{{ fieldError(field) }}</small>}
                 </div>
                 @if (config().endpoint === 'canchas' && field.key === 'largo_metros') {
                   <div class="court-area wide" aria-live="polite">
@@ -190,11 +192,13 @@ export class CatalogListComponent {
   private originalPhoto = '';
   private loadVersion = 0;
   private optionsVersion = 0;
+  private readonly destroyRef = inject(DestroyRef);
+  private contactTypeSub?: Subscription;
   readonly filtered = computed(() => this.rows().filter(row => JSON.stringify(row).toLowerCase().includes(this.query().trim().toLowerCase())));
   readonly showActions = computed(() => this.filtered().some(row => this.hasActions(row)));
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.releasePreview());
+    this.destroyRef.onDestroy(() => { this.releasePreview(); this.contactTypeSub?.unsubscribe(); });
     this.search.valueChanges.subscribe(value => this.query.set(value));
     effect(() => {
       this.config(); this.fixed();
@@ -214,7 +218,25 @@ export class CatalogListComponent {
     if (this.fixed()['sucursal']) return !this.rows().length;
     return (this.options()['sucursal'] || []).some(option => !this.rows().some(row => String(row['sucursal']) === option.value));
   }
-  inputType(field: Field) { return (field.type || 'text') as InputType; }
+  inputType(field: Field) {
+    if (this.config().endpoint === 'contactos-web' && field.key === 'valor') {
+      return String(this.form.get('tipo')?.value || '') === 'CORREO' ? 'email' : 'tel';
+    }
+    return (field.type || 'text') as InputType;
+  }
+  isPhoneField(field: Field): boolean {
+    if (field.type === 'tel') return true;
+    return this.config().endpoint === 'contactos-web' && field.key === 'valor' &&
+      String(this.form.get('tipo')?.value || '') !== 'CORREO';
+  }
+  fieldError(field: Field): string {
+    const control = this.form.get(field.key);
+    if (!control?.touched || control.valid) return '';
+    if (control.hasError('required')) return 'Este campo es requerido.';
+    if (control.hasError('phone') || (this.isPhoneField(field) && control.value)) return PHONE_ERROR;
+    if (control.hasError('email')) return 'Correo invalido.';
+    return 'Revisa este valor.';
+  }
   fieldOptions(field: Field): SelectOption[] {
     const options = this.options()[field.key] || field.options || [];
     const value = this.form.get(field.key)?.value;
@@ -293,6 +315,7 @@ export class CatalogListComponent {
       const rules = [];
       if (field.required && !(field.type === 'file' && row?.[field.key])) rules.push(Validators.required);
       if (field.type === 'email') rules.push(Validators.email);
+      if (field.type === 'tel') rules.push(phoneValidator);
       if (field.min !== undefined) rules.push(Validators.min(field.min));
       if (field.max !== undefined) rules.push(Validators.max(field.max));
       const value = this.fixed()[field.key] ?? row?.[field.key] ?? field.initial ?? '';
@@ -301,8 +324,30 @@ export class CatalogListComponent {
       if (row && field.key === this.config().state && row[field.key] && !this.allowed('desactivar')) controls[field.key].disable();
     }
     this.form = new FormGroup(controls, this.config().endpoint === 'canchas' ? dimensionsValidator : null);
+    this.contactTypeSub?.unsubscribe();
+    if (this.config().endpoint === 'contactos-web') this.bindContactValidators();
     if (this.isBatchPhotoUpload()) this.form.get('texto_alternativo')?.disable();
     this.opened.set(true);
+  }
+  private bindContactValidators() {
+    const typeControl = this.form.get('tipo');
+    const valueControl = this.form.get('valor');
+    if (!valueControl) return;
+    const field = this.config().fields.find(item => item.key === 'valor');
+    const apply = () => {
+      const type = String(typeControl?.value || '');
+      const rules: ValidatorFn[] = [];
+      if (field?.required) rules.push(Validators.required);
+      rules.push(type === 'CORREO' ? Validators.email : phoneValidator);
+      valueControl.setValidators(rules);
+      if (type !== 'CORREO' && valueControl.value) {
+        const cleaned = digitsOnly(valueControl.value);
+        if (cleaned !== valueControl.value) valueControl.setValue(cleaned, {emitEvent: false});
+      }
+      valueControl.updateValueAndValidity();
+    };
+    apply();
+    this.contactTypeSub = typeControl?.valueChanges.subscribe(() => apply());
   }
   isBatchPhotoUpload() { return this.config().endpoint === 'fotos' && !this.editingId(); }
   batchChanged(photos: ImageDraft[]) {

@@ -10,6 +10,7 @@ import { Solicitud, SolicitudesService } from './solicitudes.service';
 import { PublicQuote, requestLabels } from '../publico/public.service';
 import { PaymentModalComponent } from '../caja/payment-modal.component';
 import { hasPendingPayment } from './agenda.utils';
+import { fullName } from '../../shared/utils/person-name';
 
 @Component({selector:'app-solicitudes',imports:[...RESERVAS_UI,DropdownComponent,DropdownItemComponent,PaymentModalComponent],styleUrl:'./reservas.component.css',template:`
   <div class="main-content">
@@ -23,9 +24,9 @@ import { hasPendingPayment } from './agenda.utils';
         <th scope="col">Horario</th><th scope="col">Cancha</th><th scope="col">Cliente</th><th scope="col">Total cotizado</th><th scope="col">Estado</th><th scope="col" class="text-center">Acciones</th>
       </tr></thead><tbody>@for(row of filtered();track row.id){<tr>
         <td>{{date(row.inicio,row.zona_horaria)}}<br><small>{{date(row.fin,row.zona_horaria)}}</small><br><small>{{row.codigo_correlativo || row.codigo}}</small></td><td>{{row.cancha}}<br><small>{{row.deporte}}</small></td>
-        <td>{{row.nombre}}<br><small>{{row.telefono}}</small></td><td>Bs {{row.total_cotizado}}</td>
+        <td>{{fullName(row.nombres, row.apellidos)}}<br><small>{{row.telefono}}</small></td><td>Bs {{row.total_cotizado}}</td>
         <td><app-badge [label]="labels[row.estado] || row.estado" [tone]="row.estado==='ACEPTADA'?'success':row.estado==='PENDIENTE'?'warning':'neutral'" /></td>
-        <td class="text-center"><app-dropdown [title]="'Acciones para ' + row.nombre"><app-dropdown-item label="Ver solicitud" icon="visibility" (clicked)="open(row)" /></app-dropdown></td>
+        <td class="text-center"><app-dropdown [title]="'Acciones para ' + fullName(row.nombres, row.apellidos)"><app-dropdown-item label="Ver solicitud" icon="visibility" (clicked)="open(row)" /></app-dropdown></td>
       }</tbody></app-table>
     </app-list-shell>
   </div>
@@ -34,7 +35,7 @@ import { hasPendingPayment } from './agenda.utils';
       <app-form-error [message]="error()" />
       <p><strong>Solicitud {{row.codigo_correlativo || row.codigo}}</strong></p>
       <strong>{{row.cancha}} · {{row.deporte}}</strong><p>{{date(row.inicio,row.zona_horaria)}} - {{date(row.fin,row.zona_horaria)}}</p>
-      <p>{{row.nombre}} · {{row.telefono}}<br>{{row.correo}}</p><p>{{row.notas}}</p>
+      <p>{{fullName(row.nombres, row.apellidos)}} · {{row.telefono}}<br>{{row.correo}}</p><p>{{row.notas}}</p>
       <p>Total solicitado: <strong>Bs {{row.total_cotizado}}</strong></p><app-badge [label]="labels[row.estado] || row.estado" />
       @if(row.condiciones_snapshot.condiciones){<p>Condiciones aceptadas al solicitar: {{row.condiciones_snapshot.condiciones}}</p>}
       @if(row.estado==='PENDIENTE'){
@@ -73,18 +74,19 @@ import { hasPendingPayment } from './agenda.utils';
   <app-payment-modal [reservation]="payment()" (closed)="payment.set(null)" (paid)="paid()" />
 `})
 export class SolicitudesComponent {
+  readonly fullName=fullName;
   readonly auth=inject(AuthService); private readonly api=inject(SolicitudesService); private readonly clientsApi=inject(ReservasService); private readonly snackbar=inject(SnackbarService);
   readonly rows=signal<Solicitud[]>([]);readonly loading=signal(false);readonly loadError=signal('');readonly busy=signal(false);readonly error=signal('');readonly quoting=signal(false);
   readonly query=signal('');readonly branch=signal('');readonly state=signal('');readonly selected=signal<Solicitud|null>(null);readonly quotation=signal<PublicQuote|null>(null);
   readonly reservation=signal<Reservation|null>(null);readonly payment=signal<Reservation|null>(null);readonly labels=requestLabels;readonly pending=hasPendingPayment;
   branches:Branch[]=[];clients:Cliente[]=[];client='';reason='';private loadVersion=0;private detailVersion=0;
   readonly stateOptions=Object.entries(requestLabels).map(([value,label])=>({value,label}));
-  readonly filtered=computed(()=>{const q=this.query().trim().toLowerCase();return this.rows().filter(r=>(!this.branch() || String(r.sucursal)===this.branch()) && (!this.state() || r.estado===this.state()) && `${r.codigo_correlativo || ''} ${r.codigo} ${r.nombre} ${r.telefono} ${r.cancha}`.toLowerCase().includes(q));});
+  readonly filtered=computed(()=>{const q=this.query().trim().toLowerCase();return this.rows().filter(r=>(!this.branch() || String(r.sucursal)===this.branch()) && (!this.state() || r.estado===this.state()) && `${r.codigo_correlativo || ''} ${r.codigo} ${r.nombres} ${r.apellidos} ${r.telefono} ${r.cancha}`.toLowerCase().includes(q));});
   get branchOptions(){return this.branches.map(b=>({value:String(b.id),label:b.nombre}));}
   get clientOptions(){const row=this.selected();return [
-    ...(row?.cliente && row.cliente_activo?[{value:'linked',label:`Cliente registrado desde la web: ${row.nombre}`}]:[]),
+    ...(row?.cliente && row.cliente_activo?[{value:'linked',label:`Cliente registrado desde la web: ${fullName(row.nombres, row.apellidos)}`}]:[]),
     ...(!row?.cliente && this.auth.can('clientes.crear')?[{value:'new',label:'Registrar cliente con los datos de la solicitud'}]:[]),
-    ...this.clients.filter(c=>c.activo && c.id!==row?.cliente).map(c=>({value:String(c.id),label:`${c.nombre} · ${c.telefono}`}))];}
+    ...this.clients.filter(c=>c.activo && c.id!==row?.cliente).map(c=>({value:String(c.id),label:`${fullName(c.nombres, c.apellidos)} · ${c.telefono}`}))];}
   private readonly route=inject(ActivatedRoute);private navigationSubscription?:Subscription;private noticeVersion=0;
   ngOnDestroy(){this.navigationSubscription?.unsubscribe();this.noticeVersion++;this.loadVersion++;this.detailVersion++;}
   constructor(){this.api.branches().subscribe({next:b=>{this.branches=b;this.navigationSubscription=this.route.queryParamMap.subscribe(params=>{

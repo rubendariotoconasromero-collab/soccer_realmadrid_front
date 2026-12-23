@@ -6,6 +6,7 @@ import { SnackbarService } from '../../core/services/snackbar.service';
 import { apiError, Span } from '../reservas/reservas.service';
 import { localDate } from '../reservas/agenda.utils';
 import { PublicCourt, PublicQuote, PublicService } from './public.service';
+import { PHONE_PATTERN } from '../../shared/utils/phone';
 
 @Component({selector:'app-public-court', imports:[...RESERVAS_UI, TextareaComponent], styleUrl:'./public.css', template:`
   <section class="public-width public-page">
@@ -45,8 +46,11 @@ import { PublicCourt, PublicQuote, PublicService } from './public.service';
               <p>Pago total para confirmar. Cancelaciones hasta {{q.horas_cancelacion}} horas antes, sin reembolsos.</p>
               @if(q.condiciones){<p>{{q.condiciones}}</p>}
             }
-            <app-input label="Nombre completo" name="name" [(ngModel)]="name" [required]="true" [disabled]="busy()" (ngModelChange)="changed()" />
-            <app-input label="Telefono" name="phone" type="tel" [(ngModel)]="phone" [required]="true" [disabled]="busy()" (ngModelChange)="changed()" />
+            <div class="public-field-row">
+              <app-input label="Nombre" name="nombres" [(ngModel)]="nombres" [required]="true" [disabled]="busy()" (ngModelChange)="changed()" #nombresField="ngModel" [errorMessage]="nombresField.touched && nombresField.invalid ? 'Este campo es requerido.' : ''" />
+              <app-input label="Apellido" name="apellidos" [(ngModel)]="apellidos" [required]="true" [disabled]="busy()" (ngModelChange)="changed()" #apellidosField="ngModel" [errorMessage]="apellidosField.touched && apellidosField.invalid ? 'Este campo es requerido.' : ''" />
+            </div>
+            <app-input label="Telefono" name="phone" type="tel" [phone]="true" [(ngModel)]="phone" [required]="true" [disabled]="busy()" (ngModelChange)="changed()" #phoneField="ngModel" [errorMessage]="phoneField.touched && phoneField.invalid ? (phoneField.hasError('required') ? 'Este campo es requerido.' : 'Solo numeros, entre 7 y 15 digitos.') : ''" />
             <app-input label="Correo electronico" name="email" type="email" [(ngModel)]="email" [disabled]="busy()" (ngModelChange)="changed()" />
             <app-textarea label="Observaciones" name="notes" [(ngModel)]="notes" [disabled]="busy()" (ngModelChange)="changed()" />
             <app-checkbox label="Acepto las condiciones del servicio" name="consent" [(ngModel)]="consent" [disabled]="busy()" (ngModelChange)="changed()" />
@@ -64,7 +68,7 @@ export class PublicCourtComponent {
   readonly court=signal<PublicCourt|null>(null); readonly quotation=signal<PublicQuote|null>(null);
   readonly slots=signal<Span[]>([]); readonly loading=signal(true); readonly busy=signal(false); readonly quoting=signal(false);
   readonly availabilityBusy=signal(false); readonly error=signal('');
-  photo=0; sport=''; day=''; start=''; end=''; overnight=false; name=''; phone=''; email=''; notes=''; consent=false;
+  photo=0; sport=''; day=''; start=''; end=''; overnight=false; nombres=''; apellidos=''; phone=''; email=''; notes=''; consent=false;
   private key=crypto.randomUUID(); private quoteVersion=0; private availabilityVersion=0;
   constructor(){const id=Number(this.route.snapshot.paramMap.get('id'));
     if(!Number.isInteger(id)||id<1){this.loading.set(false);this.error.set('Cancha no disponible.');return;}
@@ -81,9 +85,9 @@ export class PublicCourtComponent {
     const version=++this.quoteVersion;this.key=crypto.randomUUID();this.quotation.set(null);this.consent=false;this.quoting.set(true);this.error.set('');
     this.api.quote(this.interval()).subscribe({next:q=>{if(version!==this.quoteVersion)return;this.quotation.set(q);this.quoting.set(false);},error:e=>{if(version!==this.quoteVersion)return;this.quoting.set(false);this.error.set(apiError(e));}});
   }
-  submit(){const quote=this.quotation();if(!quote||this.busy()||this.quoting()||!this.consent||!this.name.trim()||!/^(?=(?:\D*\d){7})\+?[0-9 ()-]{7,40}$/.test(this.phone)){this.error.set('Completa tus datos, revisa el telefono y acepta las condiciones.');return;}
+  submit(){const quote=this.quotation();if(!quote||this.busy()||this.quoting()||!this.consent||!this.nombres.trim()||!this.apellidos.trim()||!PHONE_PATTERN.test(this.phone)){this.error.set('Completa tus datos, revisa nombre, apellido y telefono (solo numeros, entre 7 y 15 digitos) y acepta las condiciones.');return;}
     this.busy.set(true);this.error.set('');
-    this.api.submit({...this.interval(),nombre:this.name.trim(),telefono:this.phone.trim(),correo:this.email.trim(),notas:this.notes.trim(),condiciones_aceptadas:true,total_esperado:quote.total,condiciones_esperadas:quote.condiciones,horas_cancelacion_esperadas:quote.horas_cancelacion,clave:this.key}).subscribe({next:r=>{
+    this.api.submit({...this.interval(),nombres:this.nombres.trim(),apellidos:this.apellidos.trim(),telefono:this.phone.trim(),correo:this.email.trim(),notas:this.notes.trim(),condiciones_aceptadas:true,total_esperado:quote.total,condiciones_esperadas:quote.condiciones,horas_cancelacion_esperadas:quote.horas_cancelacion,clave:this.key}).subscribe({next:r=>{
       this.api.remember(r);this.busy.set(false);this.snackbar.success('Solicitud enviada. Conserva el codigo y la clave de seguimiento.');
       this.router.navigate(['/mis-solicitudes',r.codigo_correlativo || r.codigo],{state:{token:r.token}});
     },error:e=>{this.busy.set(false);if(e.status===409){this.quotation.set(null);this.consent=false;}this.error.set(apiError(e));}});

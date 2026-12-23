@@ -12,8 +12,9 @@ import { SnackbarService } from '../../core/services/snackbar.service';
         <div class="modal-body operation-form">
           <app-form-error [message]="error()" [active]="open()" />
           <app-select name="sucursal" label="Sucursal" [options]="branchOptions" [(ngModel)]="draft.sucursal" [disabled]="!!client() || fixedBranch()" [required]="true" />
-          <app-input name="nombre" label="Nombre completo" [(ngModel)]="draft.nombre" [required]="true" />
-          <div class="operation-grid"><app-input name="telefono" label="Telefono" type="tel" [(ngModel)]="draft.telefono" [required]="true" /><app-input name="documento" label="Documento" [(ngModel)]="draft.documento" /></div>
+          <app-input name="nombres" label="Nombre" [(ngModel)]="draft.nombres" [required]="true" #nombresField="ngModel" [errorMessage]="nombresField.touched && nombresField.invalid ? 'Este campo es requerido.' : ''" />
+          <app-input name="apellidos" label="Apellido" [(ngModel)]="draft.apellidos" [required]="requireSurname" #apellidosField="ngModel" [errorMessage]="apellidosField.touched && apellidosField.invalid ? 'Este campo es requerido.' : ''" />
+          <div class="operation-grid"><app-input name="telefono" label="Telefono" type="tel" [phone]="true" [(ngModel)]="draft.telefono" [required]="true" #telefonoField="ngModel" [errorMessage]="telefonoField.touched && telefonoField.invalid ? (telefonoField.hasError('required') ? 'Este campo es requerido.' : 'Solo numeros, entre 7 y 15 digitos.') : ''" /><app-input name="documento" label="Documento" [(ngModel)]="draft.documento" /></div>
           <app-input name="correo" label="Correo" type="email" [(ngModel)]="draft.correo" />
           @if(client() && auth.can('clientes.desactivar')) { <app-checkbox name="activo" label="Cliente activo" [(ngModel)]="draft.activo" /> }
         </div>
@@ -37,11 +38,15 @@ export class ClienteEditorComponent {
   readonly error = signal('');
   draft: Partial<Cliente> = {};
   get branchOptions() { return this.branches().map(x => ({value: String(x.id), label: x.nombre})); }
+  get requireSurname(): boolean {
+    const client = this.client();
+    return !client || !!(client.apellidos || '').trim();
+  }
   constructor() {
     effect(() => {
       if(!this.open()) return;
       const client = this.client();
-      this.draft = client ? {...client} : {sucursal: Number(this.branch()), nombre: '', telefono: '', correo: '', documento: '', activo: true};
+      this.draft = client ? {...client, apellidos: client.apellidos || ''} : {sucursal: Number(this.branch()), nombres: '', apellidos: '', telefono: '', correo: '', documento: '', activo: true};
       this.error.set('');
     });
   }

@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 import { CatalogListComponent } from './catalog-list.component';
 import { CatalogService } from './catalog.service';
 import { CATALOG, CatalogRow } from './catalog.config';
+import { WEB_CONTENT } from '../contenido-web/content.config';
 import { AuthService } from '../../core/services/auth.service';
 
 describe('Catalog forms', () => {
@@ -89,6 +90,40 @@ describe('Catalog forms', () => {
     component.save();
     expect(service.save.calls.mostRecent().args[2]).toBe(1);
     expect(service.deactivate).not.toHaveBeenCalled();
+  });
+  it('validates numeric phone fields in catalogs and web contacts', () => {
+    const business = setup('negocios');
+    const businessComponent = business.componentInstance;
+    businessComponent.edit({ id: 1, nombre_comercial: 'Negocio', telefono: '123' });
+    business.detectChanges();
+    const phone = businessComponent.form.get('telefono');
+    phone?.markAsTouched();
+    expect(phone?.invalid).toBeTrue();
+    expect(businessComponent.fieldError(CATALOG['negocios'].fields.find(field => field.key === 'telefono')!)).toContain('Solo numeros');
+    phone?.setValue('70123456');
+    expect(phone?.valid).toBeTrue();
+    phone?.setValue('12345');
+    expect(phone?.hasError('phone')).toBeTrue();
+    phone?.setValue('');
+    expect(phone?.valid).toBeTrue();
+    business.destroy();
+
+    const contact = TestBed.createComponent(CatalogListComponent);
+    contact.componentRef.setInput('config', WEB_CONTENT['contactos']);
+    contact.componentRef.setInput('fixed', {});
+    contact.detectChanges();
+    const contactComponent = contact.componentInstance;
+    contactComponent.edit({ id: 2, tipo: 'TELEFONO', etiqueta: 'Principal', valor: 'abc123', publicada: true });
+    contact.detectChanges();
+    expect(contactComponent.form.get('valor')?.value).toBe('123');
+    expect(contactComponent.form.get('valor')?.hasError('phone')).toBeTrue();
+    contactComponent.form.patchValue({ valor: '70123456' });
+    expect(contactComponent.form.get('valor')?.valid).toBeTrue();
+    contactComponent.form.patchValue({ tipo: 'CORREO' });
+    expect(contactComponent.form.get('valor')?.hasError('email')).toBeTrue();
+    contactComponent.form.patchValue({ valor: 'ana@example.test' });
+    expect(contactComponent.form.get('valor')?.valid).toBeTrue();
+    contact.destroy();
   });
   it('updates the existing reservation configuration without creating a version', () => {
     const fixture = setup('politicas',{sucursal:7});

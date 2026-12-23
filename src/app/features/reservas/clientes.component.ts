@@ -4,6 +4,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ReservasService, Cliente, Branch, apiError } from './reservas.service';
 import { RESERVAS_UI } from './reservas-ui';
 import { ClienteEditorComponent } from './cliente-editor.component';
+import { fullName } from '../../shared/utils/person-name';
 
 import { DropdownComponent, DropdownItemComponent } from '../../shared/components/dropdown';
 
@@ -12,7 +13,7 @@ import { DropdownComponent, DropdownItemComponent } from '../../shared/component
     <app-page-header title="Clientes" icon="contact_phone">
       @if(auth.can('clientes.crear')) { <app-button icon="person_add" (clicked)="edit()">Nuevo cliente</app-button> }
     </app-page-header>
-    <app-list-toolbar label="Filtros de clientes" searchLabel="Buscar cliente" searchPlaceholder="Nombre, telefono o documento"
+    <app-list-toolbar label="Filtros de clientes" searchLabel="Buscar cliente" searchPlaceholder="Nombre, apellido, telefono o documento"
       [query]="search" (queryChange)="search=$event;load()" [total]="rows().length" [loading]="loading()" [showRefresh]="true" refreshLabel="Actualizar clientes" (refreshed)="load()">
       <div toolbar-filter>
       @if(branches.length>1){
@@ -24,9 +25,9 @@ import { DropdownComponent, DropdownItemComponent } from '../../shared/component
     </app-list-toolbar>
     <app-list-shell [loading]="loading()" [error]="error()" [empty]="!rows().length" (retry)="load()">
       <app-table label="Clientes"><thead><tr><th scope="col">Cliente</th><th scope="col">Telefono</th><th scope="col">Correo</th><th scope="col">Documento</th><th scope="col">Estado</th>@if(auth.can('clientes.editar')){<th scope="col" class="text-center">Acciones</th>}</tr></thead>
-      <tbody>@for(row of rows(); track row.id) { <tr><td><strong>{{row.nombre}}</strong></td><td>{{row.telefono}}</td><td>{{row.correo || '-'}}</td><td>{{row.documento || '-'}}</td><td><app-badge [active]="row.activo" /></td>
+      <tbody>@for(row of rows(); track row.id) { <tr><td><strong>{{name(row)}}</strong></td><td>{{row.telefono}}</td><td>{{row.correo || '-'}}</td><td>{{row.documento || '-'}}</td><td><app-badge [active]="row.activo" /></td>
       @if(auth.can('clientes.editar')) {<td class="text-center">
-        <app-dropdown align="end" [title]="'Acciones para ' + row.nombre">
+        <app-dropdown align="end" [title]="'Acciones para ' + name(row)">
           <app-dropdown-item icon="edit" label="Editar cliente" (clicked)="edit(row)" />
         </app-dropdown>
       </td>}</tr> }</tbody></app-table>
@@ -43,6 +44,7 @@ export class ClientesComponent {
   private sequence = 0;
   get branchOptions() { return this.branches.map(x => ({value: String(x.id), label: x.nombre})); }
   get selectedBranchName() { return this.branches.find(x => String(x.id) === this.branch)?.nombre ?? ''; }
+  name(row: Cliente) { return fullName(row.nombres, row.apellidos); }
   constructor() { this.api.branches().subscribe({next: rows => {
     this.branches = rows;
     const selected=rows.find(b=>String(b.id)===this.route.snapshot.queryParamMap.get('sucursal'));

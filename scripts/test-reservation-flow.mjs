@@ -54,6 +54,7 @@ function setup(query = {}, allowed = true) {
     '../../core/services/snackbar.service': {SnackbarService: class {}},
     './reservas.service': {ReservasService: Api, apiError: error => error.error.detail},
     './reservas-ui': {RESERVAS_UI: []},
+    '../../shared/utils/person-name': {fullName: (nombres = '', apellidos = '') => [nombres, apellidos].map(value => String(value || '').trim()).filter(Boolean).join(' ')},
     './agenda.utils': utilities,
     './reservation-calendar.utils': calendarUtilities,
     './reservation-calendar.component': {ReservationCalendarComponent: class {}},
@@ -106,7 +107,7 @@ assert.equal(reservation.component.draft.notas, 'Conservar');
 assert.equal(reservation.writes[0].data.sin_cliente, true);
 
 const identified = setup();
-identified.component.clients=[{id:17,sucursal:1,nombre:'Maria Prueba',telefono:'70000001',correo:'',documento:'',activo:true}];
+identified.component.clients=[{id:17,sucursal:1,nombres:'Maria',apellidos:'Prueba',telefono:'70000001',correo:'',documento:'',activo:true}];
 identified.component.openForm('reserve');
 const chosenClient=identified.component.clientOptions.find(option=>option.value==='17');
 assert.ok(chosenClient,'An active branch customer must be present in the live search');

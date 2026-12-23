@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { AbstractControl, ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR, ValidationErrors, Validator, Validators } from '@angular/forms';
+import { digitsOnly, PHONE_PATTERN } from '../../utils/phone';
 
 let nextId = 0;
 
@@ -43,7 +44,7 @@ export type InputType = 'text' | 'email' | 'password' | 'number' | 'date' | 'tim
           [placeholder]="placeholder()"
           [disabled]="_disabled()"
           [value]="_value()"
-          (input)="onInput($any($event.target).value)"
+          (input)="onInput($event)"
           (blur)="onBlur()"
         />
         <button type="button" class="inp-pw-toggle" [disabled]="_disabled()" [attr.aria-label]="_showPassword() ? 'Ocultar password' : 'Mostrar password'" [title]="_showPassword() ? 'Ocultar password' : 'Mostrar password'" (click)="_showPassword.set(!_showPassword())">
@@ -60,13 +61,16 @@ export type InputType = 'text' | 'email' | 'password' | 'number' | 'date' | 'tim
           [attr.aria-describedby]="errorMessage() || hint() ? id + '-help' : null"
         [class.is-invalid]="!!errorMessage() || invalid()"
         [type]="type()"
+        [attr.inputmode]="phone() ? 'numeric' : null"
+        [attr.maxlength]="phone() ? 15 : null"
+        [attr.pattern]="phone() ? '[0-9]*' : null"
         [attr.step]="type() === 'number' ? step() : null"
         [attr.min]="type() === 'number' ? min() : null"
         [attr.max]="type() === 'number' ? max() : null"
         [placeholder]="placeholder()"
         [disabled]="_disabled()"
         [value]="_value()"
-        (input)="onInput($any($event.target).value)"
+        (input)="onInput($event)"
         (blur)="onBlur()"
       />
     }
@@ -83,6 +87,7 @@ export class InputComponent implements ControlValueAccessor, Validator {
   readonly autocomplete = input('off');
   label = input('');
   type = input<InputType>('text');
+  phone = input(false);
   showToggle = input(false);
   placeholder = input('');
   errorMessage = input('');
@@ -105,6 +110,7 @@ export class InputComponent implements ControlValueAccessor, Validator {
     const value = control.value;
     if (this.required() && (value == null || String(value).trim() === '')) return {required: true};
     if (value == null || value === '') return null;
+    if (this.phone()) return PHONE_PATTERN.test(String(value)) ? null : {phone: true};
     if (this.type() === 'email') return Validators.email(control);
     if (this.type() === 'url') {
       try { const url = new URL(String(value)); return ['http:', 'https:'].includes(url.protocol) ? null : {url: true}; }
@@ -134,9 +140,12 @@ export class InputComponent implements ControlValueAccessor, Validator {
     this._disabled.set(isDisabled);
   }
 
-  onInput(value: string): void {
-    this._value.set(value);
-    this.onChange(value);
+  onInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const next = this.phone() ? digitsOnly(input.value) : input.value;
+    if (input.value !== next) input.value = next;
+    this._value.set(next);
+    this.onChange(next);
   }
 
   onBlur(): void {

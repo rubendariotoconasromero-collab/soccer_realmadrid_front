@@ -98,13 +98,13 @@ assert.deepEqual(calls.at(-1), ['1', 'Juan'], 'Search text must be updated befor
 client.search = ''; client.branch = '2'; client.load();
 assert.deepEqual(calls.at(-1), ['2', ''], 'Clearing search and changing branch must update API arguments');
 client.branch = '1';
-clientRows = [{id: 17, sucursal: 1, nombre: 'Maria Fernandez', telefono: '70123456', correo: 'maria@example.test', documento: '', activo: true}];
+clientRows = [{id: 17, sucursal: 1, nombres: 'Maria', apellidos: 'Fernandez', telefono: '70123456', correo: 'maria@example.test', documento: '', activo: true}];
 const clientRefreshEvent = elements(parseTemplate(clients.metadata.template, 'clients').nodes, 'app-list-toolbar')[0]
   .outputs.find(output => output.name === 'refreshed');
 vm.runInNewContext(clientRefreshEvent.handler.source, {load: () => client.load()});
 assert.equal(client.rows().length, 1, 'Refreshing the client module must load newly registered public contacts');
 assert.equal(client.rows()[0].id, 17);
-assert.match(clients.metadata.template, /row\.nombre/);
+assert.match(clients.metadata.template, /name\(row\)/);
 assert.match(clients.metadata.template, /row\.telefono/);
 assert.match(clients.metadata.template, /row\.correo/);
 vm.runInNewContext(clientRefreshEvent.handler.source, {load: () => client.load()});

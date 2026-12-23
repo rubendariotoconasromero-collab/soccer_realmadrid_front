@@ -10,6 +10,7 @@ import { ReservationCalendarComponent } from './reservation-calendar.component';
 import { PaymentModalComponent } from '../caja/payment-modal.component';
 import { calendarRange, moveCalendarDay, CalendarView, CalendarSelection } from './reservation-calendar.utils';
 import { SnackbarService } from '../../core/services/snackbar.service';
+import { fullName } from '../../shared/utils/person-name';
 
 @Component({selector:'app-agenda', imports:[...RESERVAS_UI, ClienteEditorComponent, ReservationCalendarComponent,PaymentModalComponent], styleUrls:['./reservas.component.css','./agenda.component.css'], template:`
   <div class="main-content agenda-page">
@@ -198,7 +199,7 @@ export class AgendaComponent {
   get courtOptions(){return this.courts.filter(x=>String(x.sucursal)===this.branch).map(x=>({value:String(x.id),label:x.nombre+(x.activa?'':' (inactiva)')}));}
   get selectedBranchName(){return this.branches.find(x=>String(x.id)===this.branch)?.nombre??'';}
   get linkOptions(){return this.links.filter(x=>String(x.sucursal)===this.branch).map(x=>({value:String(x.id),label:x.nombre}));}
-  get clientOptions(){return [{value:'sin-cliente',label:'Sin cliente registrado'},...this.clients.filter(x=>x.activo && x.sucursal===Number(this.branch)).map(x=>({value:String(x.id),label:`${x.nombre} · ${x.telefono}${x.documento ? ' · ' + x.documento : ''}`}))];}
+  get clientOptions(){return [{value:'sin-cliente',label:'Sin cliente registrado'},...this.clients.filter(x=>x.activo && x.sucursal===Number(this.branch)).map(x=>({value:String(x.id),label:`${fullName(x.nombres, x.apellidos)} · ${x.telefono}${x.documento ? ' · ' + x.documento : ''}`}))];}
   get minimum(){return this.links.find(x=>x.id===Number(this.draft.cancha_deporte))?.minutos || 60;}
   get reservations(){return (this.agenda()?.reservas || []).filter(x=>!this.state || x.estado===this.state).sort((a,b)=>a.detalle.inicio.localeCompare(b.detalle.inicio));}
   private navigationSubscription?:Subscription;

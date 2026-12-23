@@ -24,6 +24,7 @@ function load(path){
       if(name==='@angular/forms')return forms;
       if(name==='./search-select.utils')return load('shared/components/search-select/search-select.utils.ts');
       if(name==='../select/select.component')return load('shared/components/select/select.component.ts');
+      if(name==='../../utils/phone')return {PHONE_PATTERN:/^\d{7,15}$/, digitsOnly:value=>String(value??'').replace(/\D+/g,'').slice(0,15)};
       throw new Error(`Unexpected dependency ${name}`);
     }});
   return exports;
@@ -43,6 +44,14 @@ field.type.set('number');field.min.set(60);field.max.set(1440);
 assert.ok(validate('59').min);assert.equal(validate('60'),null);assert.equal(validate('1440'),null);
 assert.ok(validate('1441').max);assert.ok(validate('abc').number);assert.ok(validate(Infinity).number);
 assert.equal(validate(0)?.min.min,60);
+field.phone.set(true);field.type.set('tel');field.required.set(false);
+assert.ok(validate('12345').phone);assert.equal(validate('70123456'),null);assert.equal(validate(''),null);
+let phoneChanged;field.registerOnChange(value=>phoneChanged=value);
+const phoneInput={value:'abc+591 (70) 123456'};field.onInput({target:phoneInput});
+assert.equal(phoneChanged,'59170123456');assert.equal(phoneInput.value,'59170123456');
+phoneInput.value='abc';field.onInput({target:phoneInput});
+assert.equal(phoneChanged,'');assert.equal(phoneInput.value,'');
+field.phone.set(false);
 let revalidated=0;field.registerOnValidatorChange(()=>revalidated++);
 field.min.set(1);field.ngOnChanges();assert.equal(revalidated,1);assert.equal(validate('2'),null);
 
@@ -54,7 +63,7 @@ for(const [path,name,event,value] of [
   const instance=new exported[name+'Component']();let changed,touched=0;
   instance.registerOnChange(value=>changed=value);instance.registerOnTouched(()=>touched++);
   instance.writeValue(null);assert.equal(changed,undefined,'Model writes must not emit changes');
-  instance[event](value);assert.equal(changed,value);
+  instance[event](event==='onInput'?{target:{value}}:value);assert.equal(changed,value);
   (instance.onBlur??instance.onTouched).call(instance);assert.equal(touched,1);
   instance.setDisabledState(true);assert.equal((instance._disabled??instance.formDisabled??instance.disabled)(),true);
   instance.setDisabledState(false);assert.equal((instance._disabled??instance.formDisabled??instance.disabled)(),false);

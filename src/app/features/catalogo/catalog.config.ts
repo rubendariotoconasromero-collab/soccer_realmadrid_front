@@ -2,7 +2,7 @@ import { SURFACE_OPTIONS } from './surface-options';
 
 export type CatalogRow = Record<string, any>;
 export interface Field {
-  key: string; label: string; type?: 'text' | 'number' | 'date' | 'time' | 'email' | 'url' | 'textarea' | 'select' | 'checkbox' | 'file';
+  key: string; label: string; type?: 'text' | 'number' | 'date' | 'time' | 'email' | 'url' | 'tel' | 'textarea' | 'select' | 'checkbox' | 'file';
   required?: boolean; initial?: any; min?: number; max?: number; step?: number;
   options?: { value: string; label: string }[]; lookup?: string; labelKey?: string; nullable?: boolean;
   sectionBefore?: string;
@@ -25,7 +25,7 @@ export const CATALOG: Record<string, CatalogConfig> = {
     columns:[{key:'nombre_comercial',label:'Nombre'},{key:'telefono',label:'Telefono'}], fields:[
       {key:'nombre_comercial',label:'Nombre comercial',required:true,wide:true,sectionBefore:'Identidad comercial'},
       {key:'descripcion_publica',label:'Descripcion publica',type:'textarea'},
-      {key:'telefono',label:'Telefono',sectionBefore:'Contacto'},{key:'correo_publico',label:'Correo publico',type:'email'},
+      {key:'telefono',label:'Telefono',type:'tel',sectionBefore:'Contacto'},{key:'correo_publico',label:'Correo publico',type:'email'},
       {key:'sitio_web',label:'Sitio web',type:'url',wide:true},
       {key:'logo_url',label:'URL del logo',type:'url',sectionBefore:'Imagen del negocio'},{key:'portada_url',label:'URL de portada',type:'url'},
       {key:'archivo',label:'Logo (JPEG, PNG o WebP, hasta 5 MB)',type:'file'},
@@ -33,7 +33,7 @@ export const CATALOG: Record<string, CatalogConfig> = {
   sucursales: {endpoint:'sucursales',title:'Sucursales',icon:'location_on',permission:'sucursales',global:true,state:'estado',
     columns:[{key:'nombre',label:'Nombre'},{key:'direccion',label:'Direccion'},{key:'telefono',label:'Telefono'}], fields:[
       {key:'nombre',label:'Nombre',required:true},
-      {key:'direccion',label:'Direccion'},{key:'telefono',label:'Telefono'},
+      {key:'direccion',label:'Direccion'},{key:'telefono',label:'Telefono',type:'tel'},
       {key:'zona_horaria',label:'Zona horaria',initial:'America/La_Paz',required:true},
       {key:'latitud',label:'Latitud',type:'number',min:-90,max:90,nullable:true},
       {key:'longitud',label:'Longitud',type:'number',min:-180,max:180,nullable:true},

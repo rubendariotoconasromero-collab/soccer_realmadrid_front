@@ -15,6 +15,7 @@ import { AccessFormModalComponent } from '../../features/access/components/acces
   imports: [ReactiveFormsModule, InputComponent, SelectComponent, TextareaComponent, CheckboxComponent],
   template: `
     <app-input label="Nombre" [formControl]="name" />
+    <app-input label="Telefono" type="tel" [phone]="true" [formControl]="phone" />
     <app-select label="Sucursal" [options]="options" placeholder="Todas" [formControl]="branch" />
     <app-textarea label="Descripcion" [formControl]="description" />
     <app-checkbox label="Activo" [formControl]="active" />
@@ -22,6 +23,7 @@ import { AccessFormModalComponent } from '../../features/access/components/acces
 })
 class FormHost {
   name = new FormControl('Ana');
+  phone = new FormControl('70123456');
   branch = new FormControl('1');
   description = new FormControl('Texto');
   active = new FormControl(true);
@@ -67,6 +69,50 @@ describe('Shared form controls', () => {
     host.branch.setValue('3');
     fixture.detectChanges();
     expect(select.value).toBe('3');
+  });
+
+  it('blocks non-digits, limits length and validates phone numbers', () => {
+    const fixture = TestBed.createComponent(FormHost);
+    fixture.detectChanges();
+    const host = fixture.componentInstance;
+    const phoneInput = fixture.nativeElement.querySelectorAll('app-input input')[1] as HTMLInputElement;
+    expect(phoneInput.getAttribute('inputmode')).toBe('numeric');
+    expect(phoneInput.getAttribute('maxlength')).toBe('15');
+    phoneInput.value = 'abc+591 (70) 123456';
+    phoneInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(host.phone.value).toBe('59170123456');
+    expect(phoneInput.value).toBe('59170123456');
+    expect(host.phone.valid).toBeTrue();
+    phoneInput.value = '12345678901234567890';
+    phoneInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(host.phone.value).toBe('123456789012345');
+    expect(host.phone.hasError('phone')).toBeFalse();
+    phoneInput.value = '12345';
+    phoneInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(host.phone.value).toBe('12345');
+    expect(host.phone.hasError('phone')).toBeTrue();
+  });
+
+  it('cleans non-digits from the visible phone input even when the sanitized value is unchanged', () => {
+    const fixture = TestBed.createComponent(FormHost);
+    fixture.detectChanges();
+    const host = fixture.componentInstance;
+    const phoneInput = fixture.nativeElement.querySelectorAll('app-input input')[1] as HTMLInputElement;
+    phoneInput.value = '70123456a+';
+    phoneInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(host.phone.value).toBe('70123456');
+    expect(phoneInput.value).toBe('70123456');
+    host.phone.setValue('');
+    fixture.detectChanges();
+    phoneInput.value = 'abc';
+    phoneInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(host.phone.value).toBe('');
+    expect(phoneInput.value).toBe('');
   });
 
   it('links errors and toggles password visibility with an accessible button', () => {

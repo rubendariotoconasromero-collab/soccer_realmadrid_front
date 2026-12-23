@@ -22,6 +22,8 @@ function load(path, providers, globals={}){
       if(name==='./solicitudes.service')return {SolicitudesService:Requests};
       if(name.endsWith('reservas.service'))return {ReservasService:Clients,apiError:e=>e.error?.detail||'Error'};
       if(name.endsWith('agenda.utils'))return {localDate:()=> '2026-10-13',hasPendingPayment:r=>r.estado==='PENDIENTE'&&Number(r.saldo_pendiente)>0};
+      if(name.endsWith('shared/utils/phone'))return {PHONE_PATTERN:/^\d{7,15}$/};
+      if(name.endsWith('shared/utils/person-name'))return {fullName:(nombres='',apellidos='')=>[nombres,apellidos].map(value=>String(value||'').trim()).filter(Boolean).join(' ')};
       if(name.endsWith('reservas-ui'))return {RESERVAS_UI:[]};
       return new Proxy({},{get:()=>class{}});
     },
@@ -51,9 +53,9 @@ page.start='19:00';page.changed(true);page.cotizar();
 quotes.queue[0].observer.next({total:'100.00'});assert.equal(page.quotation(),null,'Ignore quote for previous interval');
 quotes.queue[1].observer.next({total:'120.00'});assert.equal(page.quotation().total,'120.00');
 page.submit();assert.equal(submissions.queue.length,0,'Consent/contact are mandatory');
-page.name=' Maria ';page.phone='70123456';page.consent=true;page.submit();page.submit();
+page.nombres=' Maria ';page.apellidos=' Fernandez ';page.phone='70123456';page.consent=true;page.submit();page.submit();
 assert.equal(submissions.queue.length,1,'Prevent duplicate clicks');
-const payload=submissions.queue[0].args[0];assert.equal(payload.nombre,'Maria');assert.equal(payload.total_esperado,'120.00');
+const payload=submissions.queue[0].args[0];assert.equal(payload.nombres,'Maria');assert.equal(payload.apellidos,'Fernandez');assert.equal(payload.total_esperado,'120.00');
 assert.equal(payload.fecha,'2026-10-14');assert.equal(payload.hora_inicio,'19:00');
 for(const key of ['cliente','sin_cliente','alquiler_inmediato','estado','origen'])assert.equal(key in payload,false);
 submissions.queue[0].observer.error({error:{detail:'Conexion perdida'}});page.submit();
@@ -83,8 +85,8 @@ providers.set(Clients,{clients:clients.call});
 providers.set(Route,{queryParamMap:{subscribe:fn=>{fn({get:()=>null});return {unsubscribe(){}};}}});
 const {SolicitudesComponent}=load('features/reservas/solicitudes.component.ts',providers);
 const admin=new SolicitudesComponent();
-const rows=[{id:1,sucursal:1,estado:'PENDIENTE',nombre:'Maria',telefono:'70123456',cancha:'Bernabeu',total_cotizado:'100.00'},
-  {id:2,sucursal:2,estado:'ACEPTADA',nombre:'Juan',telefono:'72123456',cancha:'La Cantera',total_cotizado:'100.00'}];
+const rows=[{id:1,sucursal:1,estado:'PENDIENTE',nombres:'Maria',apellidos:'Perez',telefono:'70123456',cancha:'Bernabeu',total_cotizado:'100.00'},
+  {id:2,sucursal:2,estado:'ACEPTADA',nombres:'Juan',apellidos:'Perez',telefono:'72123456',cancha:'La Cantera',total_cotizado:'100.00'}];
 list.queue[0].observer.next(rows);admin.branch.set('1');assert.equal(admin.filtered().length,1);
 admin.query.set('bern');assert.equal(admin.filtered()[0].id,1);admin.state.set('ACEPTADA');assert.equal(admin.filtered().length,0);
 admin.query.set('');admin.branch.set('');admin.state.set('');assert.equal(admin.filtered().length,2);

@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { API_BASE_URL } from '../../core/constants/api-endpoints';
 
-export interface Cliente { id: number; sucursal: number; nombre: string; telefono: string; correo: string; documento: string; activo: boolean; }
+export interface Cliente { id: number; sucursal: number; nombres: string; apellidos: string; telefono: string; correo: string; documento: string; activo: boolean; }
 export interface Branch { id: number; nombre: string; zona_horaria?: string; }
 export interface CourtLink { id: number; cancha: number; sucursal: number; nombre: string; minutos: number; }
 export interface CourtOption { id: number; sucursal: number; nombre: string; activa: boolean; }
